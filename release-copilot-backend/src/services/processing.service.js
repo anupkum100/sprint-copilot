@@ -57,6 +57,10 @@ exports.normalizeTickets = (tickets) => {
 
       lastUpdatedDays,
 
+      sprintStartDate: ticket.sprintStartDate || null,
+
+      sprintEndDate: ticket.sprintEndDate || null,
+
       // -------------------------
       // Derived Flags
       // -------------------------

@@ -71,7 +71,7 @@ exports.getTickets = async (team) => {
       },
     );
 
-    if(team === "All") {
+    if (team === "All") {
       return transformIssues(response.data.issues, sprintId);
     }
     const filteredIssues = response.data.issues.filter(
@@ -94,6 +94,11 @@ function transformIssues(issues, sprintId) {
   const sprintData = issues[0]?.fields.customfield_10015?.find(
     (sprint) => sprint.id === sprintId,
   );
+
+  const sprintStartDate = sprintData?.startDate || null;
+
+  const sprintEndDate = sprintData?.endDate || null;
+
   return issues.map((issue) => {
     return {
       id: issue.key,
@@ -117,6 +122,10 @@ function transformIssues(issues, sprintId) {
       sprint: sprintData?.name || "",
 
       sprintId: sprintId || null,
+
+      sprintStartDate,
+
+      sprintEndDate,
 
       createdAt: issue.fields.created,
 

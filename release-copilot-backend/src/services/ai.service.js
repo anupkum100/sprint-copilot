@@ -97,8 +97,8 @@ ${sprintData.blockedStoryPoints || 0}
 Blocked SP Percentage:
 ${sprintData.blockedSPPercentage || 0}%
 
-Blocked Tickets:
-${sprintData.blockers}
+Blocked Tickets Count:
+${sprintData.blockers?.length || 0}
 
 -------------------------
 RISK SIGNALS
@@ -119,7 +119,7 @@ ${
 }
 
 -------------------------
-BLOCKERS
+BLOCKERS (DETAILED)
 -------------------------
 
 ${
@@ -127,7 +127,7 @@ ${
     ? sprintData.blockers
         .map(
           (b) =>
-            `- ${b.text}`,
+            `- Ticket ID: ${b.id || "Unknown"} | Status: ${b.status || "Unknown"} | Story Points: ${b.storyPoints || 0} | ${b.text || "No details"} | Link: ${b.link || "N/A"}`,
         )
         .join("\n")
     : "No blockers reported"
@@ -148,6 +148,9 @@ ${sprintData.team
   - Inactive Tickets: ${m.inactiveTickets || 0}
   - Blocked SP: ${m.blockedStoryPoints || 0}
   - Blocked Tickets: ${m.blockers || 0}
+  - Blocked Ticket Details: ${m.blockers?.length ? m.blockers.map(t => t.ticketId || t.key || t).join(", ") : "None"}
+  - Sprint Start Date: ${sprintData.sprintStartDate || "N/A"}
+  - Sprint End Date: ${sprintData.sprintEndDate || "N/A"}
 `,
   )
   .join("\n")}
@@ -212,9 +215,23 @@ Rules:
 
   const response =
     await client.chat.completions.create({
+      // Alternative models you can use:
+      // OpenAI models:
+      // "gpt-4o" - Most capable model
+      // "gpt-4o-mini" - Faster, cheaper
+      // "gpt-4-turbo" - Good balance
+      // "gpt-3.5-turbo" - Fastest, cheapest
+      // "o1-preview" - Reasoning model
+      // "o1-mini" - Smaller reasoning model
+      // 
+      // Anthropic Claude models (via GitHub Models):
+      // "claude-3.5-sonnet" - Best balance of speed and capability
+      // "claude-3-opus" - Most capable Claude model
+      // "claude-3-sonnet" - Good balance
+      // "claude-3-haiku" - Fastest Claude model
       model:
         process.env.GITHUB_MODEL ||
-        "gpt-4o-mini",
+        "claude-3-haiku",
 
       messages,
 

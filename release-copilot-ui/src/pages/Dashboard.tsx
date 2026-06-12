@@ -1,128 +1,221 @@
-import { Box, CircularProgress, Grid, MenuItem, Paper, Select, Typography } from "@mui/material";
+import { Box, CircularProgress, MenuItem, Paper, Select, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import BlockersList from "../components/BlockersList";
+import MissionStats from "../components/MissionStats";
+import GamePanel from "../components/GamePanel";
+import HudToggleBar, { type HudModule } from "../components/HudToggleBar";
 import ReleaseStatusCard from "../components/ReleaseStatusCard";
 import SprintCopilot from "../components/SprintCopilot";
 import TeamLoad from "../components/TeamLoad";
+import ThemeToggle from "../components/ThemeToggle";
 import useDashboardData from "../hooks/useDashboardData";
 import { useState } from "react";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+
+const TEAMS = [
+  "All",
+  "Team Lightbringer",
+  "Team Direwolves",
+  "Team Winterfell",
+  "Team Three-Eyed Ravens",
+];
 
 
 const Item = styled(Paper)(({ theme }) => ({
-  height: "calc(100vh - 200px)",
-  background: "linear-gradient(180deg, #111827 0%, #0d1117 100%)",
+  height: "100%",
+  minHeight: 0,
+  background: "var(--panel-bg)",
   overflowY: "auto",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 24,
-  boxShadow: "0 10px 40px rgba(0,0,0,0.35)",
+  border: "1px solid var(--panel-border)",
+  borderRadius: 14,
+  boxShadow:
+    "0 0 0 1px var(--panel-glow), 0 0 22px var(--panel-glow), inset 0 0 24px color-mix(in srgb, var(--panel-glow) 35%, transparent)",
+  backdropFilter: "blur(6px)",
   padding: theme.spacing(2),
   paddingBottom: 0,
-  color: "#fff",
+  color: "var(--text-h)",
+  transition: "background-color 0.35s ease, border-color 0.35s ease",
+  [theme.breakpoints.down("md")]: {
+    height: "70vh",
+    minHeight: 320,
+  },
 }));
 
 const MenuItemStyles = {
   fontSize: 14,
-  background: "#111827",
-  color: "#999",
-  "&:hover": { background: "#1f2937" },
-  "&.Mui-selected": { color: "#fff", background: "#1e293b", "&:hover": { background: "#1f2937" } }
+  fontFamily: "var(--hud)",
+  letterSpacing: "0.5px",
+  background: "var(--menu-bg)",
+  color: "var(--text)",
+  "&:hover": { background: "color-mix(in srgb, var(--primary) 12%, transparent)", color: "var(--primary)" },
+  "&.Mui-selected": { color: "var(--primary)", background: "color-mix(in srgb, var(--primary) 18%, transparent)", "&:hover": { background: "color-mix(in srgb, var(--primary) 24%, transparent)" } }
 }
 
 
 export default function Dashboard() {
   const [team, setTeam] = useState("All");
+  const [visible, setVisible] = useState<Record<string, boolean>>({
+    stats: true,
+    blockers: true,
+    team: true,
+    copilot: true,
+  });
+  const toggle = (key: string) =>
+    setVisible((prev) => ({ ...prev, [key]: !prev[key] }));
   const { data, loading } = useDashboardData(team);
 
   if (!data) {
     return <Box sx={{
-      color: "red",
+      color: "var(--neon-red)",
       display: "flex",
       justifyContent: "center",
       alignItems: "center",
       height: "100vh",
+      fontFamily: "var(--display)",
+      letterSpacing: 2,
     }}>
       <WarningAmberIcon />
-      <Typography sx={{ p: 1 }}>Error loading Dashboard </Typography>
+      <Typography sx={{ p: 1, fontFamily: "var(--display)", letterSpacing: 2, textTransform: "uppercase" }}>Failed to load dashboard</Typography>
     </Box>
   }
 
   const hasBlockers = data?.insights?.blockers?.length > 0;
 
+  const modules: HudModule[] = [
+    { key: "stats", label: "Stats", icon: <span>▦</span>, accent: "var(--primary)" },
+    ...(hasBlockers
+      ? [{ key: "blockers", label: "Blockers", icon: <span>⚠</span>, accent: "var(--danger)" } as HudModule]
+      : []),
+    { key: "team", label: "Team", icon: <span>👥</span>, accent: "var(--accent2)" },
+    { key: "copilot", label: "Copilot", icon: <span>🤖</span>, accent: "var(--neon-cyan)" },
+  ];
+
   return (
 
-    <Box sx={{ background: "#0a0c11ff", minHeight: "100vh" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, boxSizing: "border-box", pb: { xs: 2, md: 4 } }}>
       {loading && <Box sx={{
-        background: "#0c0f19ff",
+        background: "var(--overlay-bg)",
         display: "flex",
+        flexDirection: "column",
+        gap: 2,
         justifyContent: "center",
         alignItems: "center",
         height: "100vh",
-        opacity: 0.8,
-        position: "absolute",
+        position: "fixed",
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        zIndex: 999
+        zIndex: 9998,
+        backdropFilter: "blur(3px)",
       }}>
-        <CircularProgress />
+        <CircularProgress sx={{ color: "var(--primary)" }} />
+        <Typography sx={{ fontFamily: "var(--arcade)", fontSize: 12, color: "var(--primary)", animation: "blinker 1s linear infinite" }}>
+          LOADING...
+        </Typography>
       </Box>}
-      <p style={{ fontSize: 12, color: "#ccc", marginBottom: 4 }}>
-        <span style={{ textDecoration: "line-through" }}>Monitoring tool</span> — Sprint Execution Support Tool
-      </p>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 2, mb: 3 }}>
-        <ReleaseStatusCard status={data?.insights?.status} score={data?.insights?.score} sprint={data?.insights?.sprint} />
-        <Select
-          size="small"
-          sx={{
-            background: "linear-gradient(180deg, #111827 0%, #0d1117 100%)",
-            color: "#fff",
-            border: "1px solid #666",
-            borderRadius: 24,
-            marginBottom: 2,
-            fontSize: 14,
-            ".MuiSvgIcon-root": {
-              color: "#fff",
-            }
-          }}
-          value={team}
-          onChange={(e) =>
-            setTeam(e.target.value)
-          }
-        >
-          <MenuItem value="All" sx={MenuItemStyles}>
-            All Team
-          </MenuItem>
-          <MenuItem value="Team Lightbringer" sx={MenuItemStyles}>
-            Team Lightbringer
-          </MenuItem>
-          <MenuItem value="Team Direwolves" sx={MenuItemStyles}>
-            Team Direwolves
-          </MenuItem>
-          <MenuItem value="Team Winterfell" sx={MenuItemStyles}>
-            Team Winterfell
-          </MenuItem>
-        </Select>
+
+      {/* ===== Arcade Console Header ===== */}
+      <Box
+        className="hud-panel scanline-sweep"
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 2,
+          px: { xs: 1.5, md: 3 },
+          py: 1.5,
+          mt: 2,
+          mb: { xs: 2, md: 3 },
+          flexShrink: 0,
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <DashboardIcon sx={{ color: "var(--neon-magenta)", fontSize: 30, filter: "drop-shadow(0 0 8px rgba(255,0,229,0.7))" }} />
+          <Box sx={{ textAlign: "left" }}>
+            <Typography sx={{
+              fontFamily: "var(--arcade)",
+              fontSize: { xs: 12, md: 16 },
+              color: "var(--neon-cyan)",
+              lineHeight: 1.4,
+              animation: "neonFlicker 5s infinite",
+            }}>
+              SPRINT&nbsp;DASHBOARD
+            </Typography>
+            <Typography sx={{ fontFamily: "var(--hud)", fontSize: 12, letterSpacing: 2, color: "var(--text-dim)", textTransform: "uppercase" }}>
+              Sprint Overview
+            </Typography>
+          </Box>
+        </Box>
+
+        <ReleaseStatusCard insights={data?.insights} />
+
+        <Box sx={{ display: "flex", alignItems: "flex-end", gap: 2 }}>
+          <ThemeToggle />
+          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.5 }}>
+            <Typography sx={{ fontFamily: "var(--hud)", fontSize: 11, letterSpacing: 2, color: "var(--neon-green)", textTransform: "uppercase" }}>
+              ◉ Select Team
+            </Typography>
+            <Select
+              size="small"
+              sx={{
+                background: "color-mix(in srgb, var(--primary) 8%, transparent)",
+                color: "var(--neon-cyan)",
+                border: "1px solid var(--panel-border)",
+                borderRadius: 2,
+                fontFamily: "var(--hud)",
+                fontWeight: 600,
+                letterSpacing: 1,
+                fontSize: 14,
+                boxShadow: "0 0 12px var(--panel-glow)",
+                ".MuiSvgIcon-root": { color: "var(--neon-cyan)" },
+                ".MuiOutlinedInput-notchedOutline": { border: "none" },
+              }}
+              MenuProps={{ slotProps: { paper: { sx: { background: "var(--menu-bg)", border: "1px solid var(--panel-border)" } } } }}
+              value={team}
+              onChange={(e) =>
+                setTeam(e.target.value)
+              }
+            >
+              {TEAMS.map((teamOption) => (
+                <MenuItem key={teamOption} value={teamOption} sx={MenuItemStyles}>
+                  {teamOption}
+                </MenuItem>
+              ))}
+            </Select>
+          </Box>
+        </Box>
       </Box>
 
-      <Grid container spacing={2}>
+      {/* ===== Module control bar + stats (fixed height) ===== */}
+      <Box sx={{ flexShrink: 0 }}>
+        <HudToggleBar modules={modules} state={visible} onToggle={toggle} />
+
+        <GamePanel open={visible.stats} accent="var(--primary)">
+          <MissionStats insights={data?.insights} />
+        </GamePanel>
+      </Box>
+
+      {/* ===== Main content deck (panels reflow width when siblings hide) ===== */}
+      <div className="deck" style={{ marginTop: 12 }}>
         {hasBlockers && (
-          <Grid size={4}>
+          <div className="deck-slot" data-on={visible.blockers} style={{ ["--w" as string]: "3" }}>
             <Item>
               <BlockersList blockers={data?.insights?.blockers} />
             </Item>
-          </Grid>
+          </div>
         )}
-        <Grid size={hasBlockers ? 4 : 6}>
+        <div className="deck-slot" data-on={visible.team} style={{ ["--w" as string]: hasBlockers ? "5" : "7" }}>
           <Item>
-            <TeamLoad team={data?.insights?.team} />
+            <TeamLoad team={data?.insights?.team} hasBlockers={hasBlockers} />
           </Item>
-        </Grid>
-        <Grid size={hasBlockers ? 4 : 6}>
+        </div>
+        <div className="deck-slot" data-on={visible.copilot} style={{ ["--w" as string]: hasBlockers ? "4" : "5" }}>
           <SprintCopilot team={team} />
-        </Grid>
-      </Grid>
+        </div>
+      </div>
     </Box>
   );
 }
