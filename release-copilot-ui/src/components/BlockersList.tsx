@@ -67,7 +67,7 @@ function SeverityDial({ pct, color, value, unit }: { pct: number; color: string;
           strokeLinecap="round"
           strokeDasharray={`${dash} ${c - dash}`}
           transform="rotate(-90 22 22)"
-          style={{ filter: `drop-shadow(0 0 4px ${color})`, transition: "stroke-dasharray 0.5s ease" }}
+          style={{ transition: "stroke-dasharray 0.5s ease" }}
         />
       </svg>
       <span className="threat-dial-val" style={{ color }}>
@@ -117,13 +117,13 @@ function ThreatDonut({ counts, total }: { counts: Record<TierKey, number>; total
             strokeDasharray={a.dasharray}
             strokeDashoffset={a.dashoffset}
             transform="rotate(-90 45 45)"
-            style={{ filter: `drop-shadow(0 0 2px ${a.color})`, transition: "stroke-dasharray 0.6s ease" }}
+            style={{ transition: "stroke-dasharray 0.6s ease" }}
           />
         ))}
       </svg>
       <div className="threat-gauge-center">
         <span className="threat-gauge-num">{total}</span>
-        <span className="threat-gauge-lbl">THREATS</span>
+        <span className="threat-gauge-lbl">BLOCKED</span>
       </div>
     </div>
   );
@@ -140,17 +140,16 @@ export default function BlockersList({ blockers }: BlockersListProps) {
   return (
     <div>
       <h3 className="hud-title" style={{ fontSize: 16 }}>
-        <span style={{ color: "var(--danger)", textShadow: "0 0 10px color-mix(in srgb, var(--danger) 70%, transparent)" }}>⚠</span>
-        BLOCKERS
+        Blockers
         <span
           style={{
             fontFamily: "var(--mono)",
             fontSize: 12,
-            color: "var(--danger)",
-            border: "1px solid color-mix(in srgb, var(--danger) 50%, transparent)",
-            borderRadius: 6,
+            color: "var(--text-dim)",
+            border: "none",
+            borderRadius: 999,
             padding: "1px 8px",
-            background: "color-mix(in srgb, var(--danger) 8%, transparent)",
+            background: "var(--badge-bg)",
           }}
         >
           {total}
@@ -161,7 +160,7 @@ export default function BlockersList({ blockers }: BlockersListProps) {
         /* SECTOR CLEAR — no active threats */
         <div className="threat-clear">
           <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
-            <circle cx="32" cy="32" r="26" fill="none" stroke="var(--good)" strokeWidth="3" style={{ filter: "drop-shadow(0 0 6px var(--good))" }} />
+            <circle cx="32" cy="32" r="26" fill="none" stroke="var(--good)" strokeWidth="3" />
             <path
               d="M20 33 l8 8 l16 -18"
               fill="none"
@@ -169,11 +168,11 @@ export default function BlockersList({ blockers }: BlockersListProps) {
               strokeWidth="4"
               strokeLinecap="round"
               strokeLinejoin="round"
-              style={{ filter: "drop-shadow(0 0 5px var(--good))" }}
+             
             />
           </svg>
-          <p className="threat-clear-title">SECTOR CLEAR</p>
-          <p className="threat-clear-sub">NO ACTIVE THREATS DETECTED</p>
+          <p className="threat-clear-title">All clear</p>
+          <p className="threat-clear-sub">No active blockers</p>
         </div>
       ) : (
         <>
@@ -193,7 +192,7 @@ export default function BlockersList({ blockers }: BlockersListProps) {
                 </div>
               ))}
               <div className="threat-legend-foot">
-                <HazardIcon size={11} /> {totalSP} SP AT RISK
+                <HazardIcon size={11} /> {totalSP} SP at risk
               </div>
             </div>
           </div>
@@ -226,7 +225,7 @@ export default function BlockersList({ blockers }: BlockersListProps) {
 
                     <div className="threat-body">
                       <div className="threat-top">
-                        <span className="threat-id">▸ {blocker.id}</span>
+                        <span className="threat-id">{blocker.id}</span>
                         <span className="threat-tier">
                           <span className="threat-tier-ico">
                             <HazardIcon size={10} />

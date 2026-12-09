@@ -7,6 +7,7 @@ type TeamMember = {
   storyPoints: number;
   completedStoryPoints: number
   pendingStoryPoints: number;
+  inProgressStoryPoints?: number;
 };
 
 type TeamLoadProps = {
@@ -26,26 +27,25 @@ export default function TeamLoad({ team, hasBlockers }: TeamLoadProps) {
   return (
     <div>
       <h3 className="hud-title" style={{ fontSize: 16 }}>
-        <span style={{ color: "var(--accent2)", textShadow: "0 0 10px color-mix(in srgb, var(--accent2) 70%, transparent)" }}>👥</span>
-        TEAM
+        Team
         <span
           style={{
             fontFamily: "var(--mono)",
             fontSize: 12,
-            color: "var(--accent2)",
-            border: "1px solid color-mix(in srgb, var(--accent2) 50%, transparent)",
-            borderRadius: 6,
+            color: "var(--text-dim)",
+            border: "none",
+            borderRadius: 999,
             padding: "1px 8px",
-            background: "color-mix(in srgb, var(--accent2) 8%, transparent)",
+            background: "var(--badge-bg)",
           }}
         >
           {team?.length || 0}
         </span>
       </h3>
 
-      <div className="roster-grid" style={{ ["--roster-min" as string]: hasBlockers ? "150px" : "165px" }}>
+      <div className="roster-grid" style={{ ["--roster-min" as string]: hasBlockers ? "190px" : "200px" }}>
         {team?.slice().sort((a, b) => b.storyPoints - a.storyPoints).map((member, index) => {
-          const inProgress = member.storyPoints - member.pendingStoryPoints;
+          const inProgress = member.inProgressStoryPoints ?? 0;
           const donePct = member.storyPoints > 0 ? (member.completedStoryPoints / member.storyPoints) * 100 : 0;
           const inProgPct = member.storyPoints > 0 ? (inProgress / member.storyPoints) * 100 : 0;
           const noProgress = inProgress === 0;
@@ -59,16 +59,14 @@ export default function TeamLoad({ team, hasBlockers }: TeamLoadProps) {
               className="roster-card"
               style={{ ["--rank-accent" as string]: accent }}
             >
-              {/* Rank chip */}
-              <span className="roster-rank">#{index + 1}</span>
-
               {/* Player header: hexagon avatar + name + load summary */}
               <div className="roster-head">
                 <div className="roster-avatar">{member.name.charAt(0).toUpperCase()}</div>
                 <div className="roster-id">
                   <p className="roster-name">{member.name.split(" ")[0]}</p>
-                  <p className="roster-sub">{member.storyPoints} SP · {member.tasks} tasks</p>
+                  <p className="roster-sub">{+member.storyPoints.toFixed(2)} SP · {member.tasks} tasks</p>
                 </div>
+                <span className="roster-rank">#{index + 1}</span>
               </div>
 
               {/* Stat bars */}
@@ -78,11 +76,11 @@ export default function TeamLoad({ team, hasBlockers }: TeamLoadProps) {
                   <div className="roster-bar-row">
                     <span className="roster-bar-label">Done</span>
                     <span className="roster-bar-val" style={{ color: member.completedStoryPoints === 0 ? "var(--danger)" : "var(--good)" }}>
-                      {member.completedStoryPoints || 0}
+                      {+(member.completedStoryPoints || 0).toFixed(2)}
                     </span>
                   </div>
                   <div className="seg-bar">
-                    <span style={{ width: `${donePct}%`, background: "linear-gradient(90deg,var(--good),var(--primary))", boxShadow: "0 0 8px var(--good)" }} />
+                    <span style={{ width: `${donePct}%`, background: "linear-gradient(90deg,var(--good),var(--primary))" }} />
                   </div>
                 </div>
 
@@ -94,17 +92,16 @@ export default function TeamLoad({ team, hasBlockers }: TeamLoadProps) {
                       className="roster-bar-val"
                       style={{
                         color: noProgress ? "var(--danger)" : "var(--warn)",
-                        animation: noProgress ? "none" : "blinker 1.4s linear infinite",
+                        
                       }}
                     >
-                      {noProgress ? "0.0" : inProgress.toFixed(1)}
+                      {noProgress ? "0" : +inProgress.toFixed(2)}
                     </span>
                   </div>
                   <div className="seg-bar">
                     <span style={{
                       width: `${noProgress ? 100 : inProgPct}%`,
                       background: noProgress ? "linear-gradient(90deg,var(--danger),var(--orange))" : "linear-gradient(90deg,var(--warn),var(--orange))",
-                      boxShadow: noProgress ? "0 0 8px var(--danger)" : "0 0 8px var(--warn)",
                     }} />
                   </div>
                 </div>

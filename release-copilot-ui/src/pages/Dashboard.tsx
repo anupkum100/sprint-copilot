@@ -8,18 +8,12 @@ import ReleaseStatusCard from "../components/ReleaseStatusCard";
 import SprintCopilot from "../components/SprintCopilot";
 import TeamLoad from "../components/TeamLoad";
 import ThemeToggle from "../components/ThemeToggle";
+import AIUsage from "../components/AIUsage";
 import useDashboardData from "../hooks/useDashboardData";
 import { useState } from "react";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import DashboardIcon from "@mui/icons-material/Dashboard";
-
-const TEAMS = [
-  "All",
-  "Team Lightbringer",
-  "Team Direwolves",
-  "Team Winterfell",
-  "Team Three-Eyed Ravens",
-];
+import { TEAMS_WITH_ALL as TEAMS } from "../constants/teams";
 
 
 const Item = styled(Paper)(({ theme }) => ({
@@ -28,10 +22,8 @@ const Item = styled(Paper)(({ theme }) => ({
   background: "var(--panel-bg)",
   overflowY: "auto",
   border: "1px solid var(--panel-border)",
-  borderRadius: 14,
-  boxShadow:
-    "0 0 0 1px var(--panel-glow), 0 0 22px var(--panel-glow), inset 0 0 24px color-mix(in srgb, var(--panel-glow) 35%, transparent)",
-  backdropFilter: "blur(6px)",
+  borderRadius: "var(--radius)",
+  boxShadow: "var(--shadow)",
   padding: theme.spacing(2),
   paddingBottom: 0,
   color: "var(--text-h)",
@@ -54,16 +46,17 @@ const MenuItemStyles = {
 
 
 export default function Dashboard() {
-  const [team, setTeam] = useState("All");
+  const [team, setTeam] = useState("Team Lightbringer");
   const [visible, setVisible] = useState<Record<string, boolean>>({
-    stats: true,
-    blockers: true,
+    stats: false,
+    blockers: false,
     team: true,
     copilot: true,
+    aiusage: false,
   });
   const toggle = (key: string) =>
     setVisible((prev) => ({ ...prev, [key]: !prev[key] }));
-  const { data, loading } = useDashboardData(team);
+  const { data, loading, refreshing, lastUpdated, refresh } = useDashboardData(team);
 
   if (!data) {
     return <Box sx={{
@@ -87,8 +80,9 @@ export default function Dashboard() {
     ...(hasBlockers
       ? [{ key: "blockers", label: "Blockers", icon: <span>⚠</span>, accent: "var(--danger)" } as HudModule]
       : []),
-    { key: "team", label: "Team", icon: <span>👥</span>, accent: "var(--accent2)" },
-    { key: "copilot", label: "Copilot", icon: <span>🤖</span>, accent: "var(--neon-cyan)" },
+    { key: "team", label: "Team", icon: <span>◔</span>, accent: "var(--accent2)" },
+    { key: "copilot", label: "Copilot", icon: <span>✦</span>, accent: "var(--primary)" },
+    { key: "aiusage", label: "AI Usage", icon: <span>◇</span>, accent: "var(--good)" },
   ];
 
   return (
@@ -111,14 +105,14 @@ export default function Dashboard() {
         backdropFilter: "blur(3px)",
       }}>
         <CircularProgress sx={{ color: "var(--primary)" }} />
-        <Typography sx={{ fontFamily: "var(--arcade)", fontSize: 12, color: "var(--primary)", animation: "blinker 1s linear infinite" }}>
-          LOADING...
+        <Typography sx={{ fontSize: 13, color: "var(--text-dim)" }}>
+          Loading…
         </Typography>
       </Box>}
 
       {/* ===== Arcade Console Header ===== */}
       <Box
-        className="hud-panel scanline-sweep"
+        className="hud-panel"
         sx={{
           display: "flex",
           justifyContent: "space-between",
@@ -133,18 +127,17 @@ export default function Dashboard() {
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-          <DashboardIcon sx={{ color: "var(--neon-magenta)", fontSize: 30, filter: "drop-shadow(0 0 8px rgba(255,0,229,0.7))" }} />
+          <DashboardIcon sx={{ color: "var(--primary)", fontSize: 26 }} />
           <Box sx={{ textAlign: "left" }}>
             <Typography sx={{
-              fontFamily: "var(--arcade)",
-              fontSize: { xs: 12, md: 16 },
-              color: "var(--neon-cyan)",
-              lineHeight: 1.4,
-              animation: "neonFlicker 5s infinite",
+              fontWeight: 600,
+              fontSize: { xs: 15, md: 18 },
+              color: "var(--text-h)",
+              lineHeight: 1.3,
             }}>
-              SPRINT&nbsp;DASHBOARD
+              Sprint Dashboard
             </Typography>
-            <Typography sx={{ fontFamily: "var(--hud)", fontSize: 12, letterSpacing: 2, color: "var(--text-dim)", textTransform: "uppercase" }}>
+            <Typography sx={{ fontFamily: "var(--hud)", fontSize: 12, color: "var(--text-dim)" }}>
               Sprint Overview
             </Typography>
           </Box>
@@ -153,24 +146,70 @@ export default function Dashboard() {
         <ReleaseStatusCard insights={data?.insights} />
 
         <Box sx={{ display: "flex", alignItems: "flex-end", gap: 2 }}>
+          {/* Auto-refresh status — click to refresh now */}
+          <Box
+            onClick={refresh}
+            title={
+              lastUpdated
+                ? `Last updated ${lastUpdated.toLocaleTimeString()} • auto-refreshes every 15 min • click to refresh now`
+                : "Loading…"
+            }
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+              gap: 0.25,
+              px: 1,
+              cursor: "pointer",
+              userSelect: "none",
+              opacity: 0.95,
+              "&:hover": { opacity: 1 },
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+              <Box
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: refreshing ? "var(--warn)" : "var(--neon-green)",
+                  
+                }}
+              />
+              <Typography
+                sx={{
+                  fontFamily: "var(--hud)",
+                  fontSize: 12,
+                  fontWeight: 500,
+                  color: refreshing ? "var(--warn)" : "var(--neon-green)",
+                }}
+              >
+                {refreshing ? "Syncing" : "Live"}
+              </Typography>
+            </Box>
+            <Typography sx={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: 0.5, color: "var(--text-dim)" }}>
+              {lastUpdated
+                ? `⟳ ${lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                : "—"}
+            </Typography>
+          </Box>
+
           <ThemeToggle />
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.5 }}>
-            <Typography sx={{ fontFamily: "var(--hud)", fontSize: 11, letterSpacing: 2, color: "var(--neon-green)", textTransform: "uppercase" }}>
-              ◉ Select Team
+            <Typography sx={{ fontFamily: "var(--hud)", fontSize: 12, color: "var(--text-dim)" }}>
+              Team
             </Typography>
             <Select
               size="small"
               sx={{
-                background: "color-mix(in srgb, var(--primary) 8%, transparent)",
-                color: "var(--neon-cyan)",
+                background: "var(--panel-bg)",
+                color: "var(--text-h)",
                 border: "1px solid var(--panel-border)",
                 borderRadius: 2,
                 fontFamily: "var(--hud)",
-                fontWeight: 600,
-                letterSpacing: 1,
+                fontWeight: 500,
                 fontSize: 14,
-                boxShadow: "0 0 12px var(--panel-glow)",
-                ".MuiSvgIcon-root": { color: "var(--neon-cyan)" },
+                ".MuiSvgIcon-root": { color: "var(--text-dim)" },
                 ".MuiOutlinedInput-notchedOutline": { border: "none" },
               }}
               MenuProps={{ slotProps: { paper: { sx: { background: "var(--menu-bg)", border: "1px solid var(--panel-border)" } } } }}
@@ -213,7 +252,15 @@ export default function Dashboard() {
           </Item>
         </div>
         <div className="deck-slot" data-on={visible.copilot} style={{ ["--w" as string]: hasBlockers ? "4" : "5" }}>
-          <SprintCopilot team={team} />
+          <SprintCopilot
+            team={team}
+            engineers={data?.insights?.team?.map((m: any) => m.name) || []}
+          />
+        </div>
+        <div className="deck-slot" data-on={visible.aiusage} style={{ ["--w" as string]: "5" }}>
+          <Item>
+            <AIUsage team={team} />
+          </Item>
         </div>
       </div>
     </Box>
