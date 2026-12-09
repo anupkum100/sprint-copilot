@@ -25,17 +25,47 @@ exports.normalizeTickets = (tickets) => {
 
       status: ticket.status,
 
+      summary: ticket.summary || "",
+
+      acceptanceCriteria: ticket.acceptanceCriteria || "",
+
+      description: ticket.description || "",
+
+      epicKey: ticket.epicKey || null,
+
+      epicName: ticket.epicName || null,
+
       assignee: ticket.assignee || "Unassigned",
 
       assigneeId: ticket.assigneeId || null,
 
       priority: ticket.priority || "Medium",
 
+      issueType: ticket.issueType || "",
+
+      // -------------------------
+      // AI-usage signals (from Jira)
+      // -------------------------
+
+      labels: ticket.labels || [],
+
+      comments: ticket.comments || [],
+
       // -------------------------
       // Story Points
       // -------------------------
 
       storyPoints: Number(ticket.storyPoints) || 0,
+
+      // -------------------------
+      // AI-usage fields (developer-supplied on the ticket)
+      // -------------------------
+
+      aiEmpowered: Boolean(ticket.aiEmpowered),
+
+      aiSavedSP: Number(ticket.aiSavedSP) || 0,
+
+      framlOriginalSP: Number(ticket.framlOriginalSP) || 0,
 
       // -------------------------
       // Sprint
@@ -52,6 +82,8 @@ exports.normalizeTickets = (tickets) => {
       createdAt: ticket.createdAt,
 
       updatedAt: ticket.updatedAt,
+
+      resolvedAt: ticket.resolvedAt || null,
 
       createdDays,
 

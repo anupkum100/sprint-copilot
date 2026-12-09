@@ -76,7 +76,12 @@ exports.generateInsights = (tickets) => {
   let sprint = "";
   let sprintId = null;
   const DONE_STATUSES = ["Done", "Closed", "Resolved"];
-  const ACTIVE_STATUSES = ["In Progress", "Code Review", "PR Review", "QA"];
+  // Real Jira workflow statuses include e.g. "In Testing (Dev / Model /
+  // Integration)". "Ready for ..." / "New" / "To Do" are queued, not active.
+  const isActiveStatus = (status) =>
+    /^(in progress|in testing|in review|code review|pr review|qa)\b/i.test(
+      (status || "").trim(),
+    );
 
   // Process Tickets
   uniqueTickets.forEach((t) => {
@@ -93,7 +98,7 @@ exports.generateInsights = (tickets) => {
     const isDone = DONE_STATUSES.includes(t.status);
     const allowedDays = getAllowedInactiveDays(storyPoints);
 
-    const hasWorkStarted = ACTIVE_STATUSES.includes(t.status);
+    const hasWorkStarted = isActiveStatus(t.status);
 
     const isStuck =
       hasWorkStarted &&
@@ -112,13 +117,17 @@ exports.generateInsights = (tickets) => {
         storyPoints: 0,
         completedStoryPoints: 0,
         pendingStoryPoints: 0,
+        inProgressStoryPoints: 0,
         blockedStoryPoints: 0,
         inactiveTickets: 0,
       };
     }
 
     // Team Aggregation
-    teamMap[key].tasks++;
+    // Only Stories count as team "tasks" (matches the Jira link on the card);
+    // bugs/tasks/sub-tasks carry no story points.
+    if (!t.issueType || t.issueType === "Story") teamMap[key].tasks++;
+    teamMap[key].inProgressStoryPoints += storyPointInProgress;
     teamMap[key].storyPoints += storyPoints;
     teamMap[key].pendingStoryPoints += pendingSP - storyPointInProgress;
 
@@ -202,7 +211,9 @@ exports.generateInsights = (tickets) => {
       : pendingStoryPoints;
 
   // Team Insights
-  const team = Object.values(teamMap).map((member) => {
+  const team = Object.values(teamMap)
+    .filter((m) => m.tasks > 0)
+    .map((member) => {
     const jql = `project = ${PROJECT_KEY} AND sprint = ${sprintId} AND issuetype = Story AND assignee = "${member.accountId}" ORDER BY priority DESC, updated DESC`;
     return {
       name: member.name,
@@ -210,6 +221,7 @@ exports.generateInsights = (tickets) => {
       storyPoints: member.storyPoints,
       completedStoryPoints: member.completedStoryPoints,
       pendingStoryPoints: member.pendingStoryPoints,
+      inProgressStoryPoints: member.inProgressStoryPoints,
       blockedStoryPoints: member.blockedStoryPoints,
       inactiveTickets: member.inactiveTickets,
       link: member.accountId
@@ -219,11 +231,30 @@ exports.generateInsights = (tickets) => {
   });
 
   // Final Response
+  // Story-level view (title + AC + status) so the copilot can answer
+  // consolidated feature-status questions.
+  const stories = uniqueTickets
+    .filter((t) => !t.issueType || t.issueType === "Story")
+    .map((t) => ({
+      id: t.id,
+      title: t.summary,
+      acceptanceCriteria: t.acceptanceCriteria,
+      description: t.description,
+      epicKey: t.epicKey,
+      epicName: t.epicName,
+      status: t.status,
+      assignee: t.assignee,
+      storyPoints: t.storyPoints,
+      isDone: t.isDone,
+      isBlocked: t.isBlocked,
+    }));
+
   return {
     status,
     score,
     blockers,
     team,
+    stories,
 
     totalTickets: total,
     completedTickets: completed,
